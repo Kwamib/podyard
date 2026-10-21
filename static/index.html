@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodYard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Ops wall screen: KPI strip, isometric node yard + inspector, ArgoCD and workloads + events. Read-only. */
+:root{
+  --bg:#EDF1F7; --surface:#FFFFFF; --surface-2:#F4F7FB; --line:#DAE1EC; --ink:#152038; --muted:#66728A;
+  --accent:#2F5BEA; --accent-soft:#E4EBFE;
+  --ok:#1E9B62; --ok-soft:#E0F4EA; --warn:#B9800C; --warn-soft:#FBF0D6; --crit:#D24343; --crit-soft:#FBE3E3;
+  --ground:#E2E8F2; --ground-line:#D1DAE7; --top:#FBFCFE; --shade:#1B2740;
+  --c-civic:#2F5BEA; --c-argo:#E06A2B; --c-cert:#7A4BD8; --c-envoy:#3C8D3F; --c-mon:#C23E78; --c-sys:#8792A6; --c-other:#0E9C9A;
+  --font-display:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --shadow:0 1px 2px rgba(21,32,56,.06),0 6px 18px rgba(21,32,56,.06);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1422; --surface:#161E30; --surface-2:#1B2539; --line:#28344C; --ink:#E6ECF7; --muted:#8C99B3;
+  --accent:#6E92FF; --accent-soft:#1F2C52;
+  --ok:#3FCB8A; --ok-soft:#163327; --warn:#E7B347; --warn-soft:#3A2E14; --crit:#F17171; --crit-soft:#3D1B1F;
+  --ground:#141C2C; --ground-line:#1F2A40; --top:#26324A; --shade:#000;
+  --c-civic:#6E92FF; --c-argo:#F38B52; --c-cert:#A07DF0; --c-envoy:#62B865; --c-mon:#E56A9F; --c-sys:#7D89A0; --c-other:#33C7C4;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.25); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1422; --surface:#161E30; --surface-2:#1B2539; --line:#28344C; --ink:#E6ECF7; --muted:#8C99B3;
+  --accent:#6E92FF; --accent-soft:#1F2C52;
+  --ok:#3FCB8A; --ok-soft:#163327; --warn:#E7B347; --warn-soft:#3A2E14; --crit:#F17171; --crit-soft:#3D1B1F;
+  --ground:#141C2C; --ground-line:#1F2A40; --top:#26324A; --shade:#000;
+  --c-civic:#6E92FF; --c-argo:#F38B52; --c-cert:#A07DF0; --c-envoy:#62B865; --c-mon:#E56A9F; --c-sys:#7D89A0; --c-other:#33C7C4;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.25); color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--font-display);font-size:14px;padding-inline:16px;padding-block:14px 28px}
+.wrap{max-width:1320px;margin:0 auto;display:grid;gap:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:12px;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.dot.off{background:var(--crit);box-shadow:0 0 0 3px var(--crit-soft)}
+.spacer{flex:1}
+.ro{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-weight:600}
+.banner{background:var(--crit-soft);color:var(--crit);border:1px solid var(--crit);border-radius:12px;padding:10px 14px;font-size:13.5px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:3px;box-shadow:var(--shadow)}
+.kpi .lab{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.kpi .val{font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .sub{font-size:12px;color:var(--muted)}
+.kpi .val small{font-size:15px;color:var(--muted);font-weight:500}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0}
+.yard{position:relative;overflow:hidden;background:var(--ground);min-height:320px}
+.yard svg{display:block;width:100%;height:auto;max-height:600px}
+.legend{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:11.5px;max-width:calc(100% - 24px)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.hint{position:absolute;right:12px;top:12px;font-size:11.5px;color:var(--muted)}
+.clickable{cursor:pointer}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.crash{animation:pulse 1s infinite}
+.insp{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;max-height:640px;overflow:auto}
+.insp > *{min-width:0}
+.insp-head{display:grid;gap:6px}
+.insp-title{font-size:18px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)}.p-warn{background:var(--warn-soft);color:var(--warn)}.p-crit{background:var(--crit-soft);color:var(--crit)}.p-info{background:var(--accent-soft);color:var(--accent)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:0}
+.facts dt{color:var(--muted)}.facts dd{margin:0;text-align:right;font-family:var(--font-mono);font-size:12.5px;overflow-wrap:anywhere}
+.bar{height:6px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.bar b{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .6s}
+.meter{display:grid;gap:5px;font-size:12.5px}
+.meter div:first-child{display:flex;justify-content:space-between;gap:8px}
+.meter .of{font-size:11.5px;color:var(--muted)}
+.list{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.list > *{min-width:0}
+.row .pill{flex:none}
+.row{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;border:1px solid transparent;background:var(--surface-2);text-align:left;width:100%}
+.row:hover{border-color:var(--line)}
+.row .sw{width:9px;height:9px;border-radius:2px;flex:none}
+.row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono);font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:8px 12px;font-weight:500;font-size:13px}
+.btn:hover{border-color:var(--accent)}
+.logs{background:var(--shade);color:#C9D6EE;border-radius:9px;padding:10px;font-family:var(--font-mono);font-size:11.5px;line-height:1.55;max-height:220px;overflow:auto;white-space:pre-wrap;margin:0}
+.bottom{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+.sec{padding:16px;display:grid;gap:12px;align-content:start}
+.sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}
+.app .pill{flex:none}
+.app{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface-2);border-radius:9px;font-size:12.5px}
+.app .nm{flex:1;min-width:0;font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deps{display:grid;gap:6px;max-height:320px;overflow:auto}
+.dep{display:grid;grid-template-columns:10px minmax(0,1fr) 110px;align-items:center;gap:10px;padding:7px 10px;background:var(--surface-2);border-radius:9px}
+.dep .sw{width:10px;height:10px;border-radius:3px}
+.dep .nm{font-family:var(--font-mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dep .rep{display:grid;gap:4px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.events{display:grid;gap:2px;font-size:12.5px}
+.ev{display:grid;grid-template-columns:62px 70px minmax(0,1fr);gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);align-items:baseline}
+.ev:last-child{border-bottom:0}
+.ev .msg{overflow-wrap:anywhere}
+@media (max-width:980px){.main,.bottom{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi .val{font-size:22px}
+  .hint{display:none}
+  .legend{position:static;margin:0 12px 12px;max-width:none}
+  .ev{grid-template-columns:58px minmax(0,1fr)}.ev .ty{display:none}
+}
+@media (prefers-reduced-motion:reduce){.crash{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2 23 7.5v11L13 24 3 18.5v-11z" style="fill:var(--accent)"/><path d="M13 2 23 7.5 13 13 3 7.5z" style="fill:#fff;opacity:.35"/></svg>
+      PodYard
+    </div>
+    <span class="chip" id="clusterChip"></span>
+    <span class="ro">Read-only</span>
+    <span class="spacer"></span>
+    <span class="chip" id="liveChip"><span class="dot"></span>Connecting…</span>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="kpis" id="kpis" aria-label="Cluster summary"></section>
+
+  <section class="main">
+    <div class="card yard">
+      <svg id="yard" role="img" aria-label="Isometric map of cluster nodes and pods"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="hint">Click a node or pod</div>
+    </div>
+    <aside class="card insp" id="insp" aria-live="polite"></aside>
+  </section>
+
+  <section class="bottom">
+    <div class="card sec">
+      <div class="sec-head"><h2>ArgoCD</h2><span class="spacer"></span><span class="muted" style="font-size:12px" id="argoSum"></span></div>
+      <div class="apps" id="apps"></div>
+      <div class="sec-head" style="margin-top:4px"><h2>Workloads</h2></div>
+      <div class="deps" id="deps"></div>
+    </div>
+    <div class="card sec">
+      <div class="sec-head"><h2>Events</h2><span class="spacer"></span><span class="muted" style="font-size:12px">newest first</span></div>
+      <div class="events" id="events"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+const REFRESH_MS = 5000;
+const NS_COLOR = {"civicgrid":"--c-civic","argocd":"--c-argo","cert-manager":"--c-cert","envoy-gateway-system":"--c-envoy","monitoring":"--c-mon","kube-system":"--c-sys"};
+const LEGEND = [["CivicGrid","--c-civic"],["ArgoCD","--c-argo"],["cert-manager","--c-cert"],["Envoy","--c-envoy"],["Monitoring","--c-mon"],["System","--c-sys"],["Other","--c-other"]];
+const COLS = 6, CELL = 26, PAD = 10, PH = 10;
+let S = null, sel = null, logs = {key:null, text:null, loading:false};
+const $ = id => document.getElementById(id);
+
+// Every value from the cluster goes through esc() before it touches the page.
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const color = ns => NS_COLOR[ns] || "--c-other";
+const key = p => p.ns + "/" + p.name;
+const pct = (a,b) => b ? Math.round(a / b * 100) : 0;
+const gib = b => (b / 2**30).toFixed(2) + " GiB";
+const mib = b => Math.round(b / 2**20) + " MiB";
+const BAD = new Set(["CrashLoopBackOff","Error","OOMKilled","ImagePullBackOff","ErrImagePull","Failed","CreateContainerConfigError","Unknown"]);
+const WARN = new Set(["Pending","NotReady","Terminating","ContainerCreating"]);
+function health(s){ return BAD.has(s) ? "crit" : WARN.has(s) ? "warn" : s === "Completed" ? "done" : "ok"; }
+function pill(text, kind){ const m = {ok:"p-ok", warn:"p-warn", crit:"p-crit", done:"p-info", info:"p-info"}; return `<span class="pill ${m[kind]||"p-info"}">${esc(text)}</span>`; }
+function age(s){ if (s == null) return "?"; return s < 60 ? s+"s" : s < 3600 ? Math.floor(s/60)+"m" : s < 86400 ? Math.floor(s/3600)+"h"+Math.floor(s%3600/60)+"m" : Math.floor(s/86400)+"d"; }
+function ago(iso){ if (!iso) return ""; return age(Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000))); }
+function tagOf(img){ const i = (img||"").lastIndexOf(":"); return i > 0 && !img.slice(i).includes("/") ? img.slice(i+1) : "latest"; }
+
+/* ---------- isometric drawing (from the design mockup) ---------- */
+const iso = (x,y,z) => [(x-y)*0.866, (x+y)*0.5 - z];
+const pts = a => a.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ");
+function box(x,y,w,d,h,z,fillVar,o={}){
+  const t=[iso(x,y,z+h),iso(x+w,y,z+h),iso(x+w,y+d,z+h),iso(x,y+d,z+h)];
+  const l=[iso(x,y+d,z+h),iso(x+w,y+d,z+h),iso(x+w,y+d,z),iso(x,y+d,z)];
+  const r=[iso(x+w,y,z+h),iso(x+w,y+d,z+h),iso(x+w,y+d,z),iso(x+w,y,z)];
+  const f=`fill:var(${fillVar})`;
+  if (o.ghost) return `<polygon points="${pts(t)}" style="fill:none;stroke:var(${fillVar});stroke-width:1.2;stroke-dasharray:3 2"/><polygon points="${pts(l)}" style="fill:none;stroke:var(${fillVar});stroke-width:1;stroke-dasharray:3 2"/><polygon points="${pts(r)}" style="fill:none;stroke:var(${fillVar});stroke-width:1;stroke-dasharray:3 2"/>`;
+  return `<polygon points="${pts(l)}" style="${f}"/><polygon points="${pts(l)}" style="fill:var(--shade);opacity:.16"/>`+
+    `<polygon points="${pts(r)}" style="${f}"/><polygon points="${pts(r)}" style="fill:var(--shade);opacity:.3"/>`+
+    `<polygon points="${pts(t)}" style="${o.top||f};${o.sel?"stroke:var(--accent);stroke-width:2.2":""}"/>`;
+}
+function nodePods(name){ return S.pods.filter(p => p.node === name).sort((a,b) => a.ns.localeCompare(b.ns) || a.name.localeCompare(b.name)); }
+
+function renderYard(){
+  const layout = S.nodes.map((n,i) => { const ps = nodePods(n.name); const rows = Math.max(1, Math.ceil(ps.length / COLS));
+    return {n, ps, w: PAD*2 + COLS*CELL - (CELL-18), d: PAD*2 + rows*CELL - (CELL-18), ox: 0, oy: 0}; });
+  let off = 0; layout.forEach(L => { L.ox = off; off += L.w + 60; });
+  // fit the view to what is drawn
+  let xs = [], ys = [];
+  layout.forEach(L => [[L.ox,L.oy],[L.ox+L.w,L.oy],[L.ox,L.oy+L.d],[L.ox+L.w,L.oy+L.d]].forEach(([x,y]) => { const a = iso(x,y,0), b = iso(x,y,PH+24); xs.push(a[0],b[0]); ys.push(a[1],b[1]); }));
+  if (!xs.length) { xs = [-100,100]; ys = [0,100]; }
+  const minX = Math.min(...xs)-40, maxX = Math.max(...xs)+40, minY = Math.min(...ys)-30, maxY = Math.max(...ys)+70;
+  const svg = $("yard"); svg.setAttribute("viewBox", `${minX} ${minY} ${maxX-minX} ${maxY-minY}`);
+  let s = `<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" style="fill:var(--warn-soft)"/><line x1="0" y1="0" x2="0" y2="7" style="stroke:var(--warn);stroke-width:2;opacity:.55"/></pattern></defs>`;
+  layout.forEach(L => {
+    const n = L.n, isSel = sel && sel.type === "node" && sel.id === n.name;
+    s += `<g class="clickable" data-node="${esc(n.name)}" tabindex="0" role="button" aria-label="Node ${esc(n.name)}">`;
+    s += box(L.ox, L.oy, L.w, L.d, PH, 0, "--top", {sel: isSel, top: (n.unschedulable || !n.ready) ? "fill:url(#hatch)" : "fill:var(--top)"});
+    const lb = iso(L.ox + L.w, L.oy + L.d, 0);
+    s += `<text x="${lb[0]}" y="${lb[1]+16}" text-anchor="middle" style="fill:var(--ink);font:600 10.5px var(--font-mono)">${esc(n.name)}</text>`;
+    const live = L.ps.filter(p => p.status !== "Completed").length;
+    s += `<text x="${lb[0]}" y="${lb[1]+29}" text-anchor="middle" style="fill:${n.ready?"var(--muted)":"var(--crit)"};font:500 8.5px var(--font-display)">${n.ready ? `${live} pods · ${pct(n.mem_req, n.mem_alloc)}% mem reserved` : "NOT READY"}</text></g>`;
+    L.ps.map((p,i) => ({p, x: L.ox + PAD + (i % COLS)*CELL, y: L.oy + PAD + Math.floor(i / COLS)*CELL}))
+      .sort((a,b) => (a.x+a.y) - (b.x+b.y)).forEach(({p,x,y}) => {
+        const h = health(p.status), psel = sel && sel.type === "pod" && sel.id === key(p);
+        const col = h === "crit" ? "--crit" : h === "warn" ? "--warn" : color(p.ns);
+        s += `<g class="clickable ${h==="crit"?"crash":""}" data-pod="${esc(key(p))}" tabindex="0" role="button" aria-label="Pod ${esc(p.name)}, ${esc(p.status)}">`+
+          box(x, y, 18, 18, h === "done" ? 6 : 14, PH, col, {ghost: h === "done" || p.status === "ContainerCreating", sel: psel})+`</g>`;
+      });
+  });
+  svg.innerHTML = s;
+}
+
+function meter(label, used, total, fmt, warnAt){
+  const p = pct(used, total);
+  return `<div class="meter"><div><span>${esc(label)}</span><span class="mono">${p}%</span></div><div class="bar"><b style="width:${Math.min(100,p)}%;${p>=warnAt?"background:var(--warn)":""}"></b></div><div class="of mono">${esc(fmt(used))} of ${esc(fmt(total))}</div></div>`;
+}
+
+function renderInsp(){
+  let h = "";
+  if (!S.nodes.length) { $("insp").innerHTML = `<span class="muted">No nodes yet.</span>`; return; }
+  if (!sel || (sel.type === "pod" && !S.pods.find(p => key(p) === sel.id)) || (sel.type === "node" && !S.nodes.find(n => n.name === sel.id))) sel = {type:"node", id:S.nodes[0].name};
+  if (sel.type === "node") {
+    const n = S.nodes.find(x => x.name === sel.id), ps = nodePods(n.name);
+    h = `<div class="insp-head"><span class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.07em">Node${n.size ? " · "+esc(n.size) : ""}</span><div class="insp-title mono">${esc(n.name)}</div><div>${n.ready ? pill("Ready","ok") : pill("NotReady","crit")} ${n.unschedulable ? pill("SchedulingDisabled","warn") : ""}</div></div>
+      ${n.cpu_use_m != null ? meter("CPU used", n.cpu_use_m, n.cpu_alloc_m, v => v+"m", 80) : ""}
+      ${n.mem_use != null ? meter("Memory used", n.mem_use, n.mem_alloc, gib, 85) : ""}
+      ${meter("Memory reserved (requests)", n.mem_req, n.mem_alloc, gib, 90)}
+      ${meter("CPU reserved (requests)", n.cpu_req_m, n.cpu_alloc_m, v => v+"m", 90)}
+      <dl class="facts"><dt>Pods</dt><dd>${ps.filter(p=>p.status!=="Completed").length} of ${n.pods_alloc}</dd><dt>Kubelet</dt><dd>${esc(n.kubelet||"?")}</dd></dl>
+      <div class="list">${ps.map(p => `<button class="row" data-pod="${esc(key(p))}"><span class="sw" style="background:var(${color(p.ns)})"></span><span class="nm">${esc(p.name)}</span>${pill(p.status, health(p.status))}</button>`).join("") || `<span class="muted">No pods on this node.</span>`}</div>`;
+  } else {
+    const p = S.pods.find(x => key(x) === sel.id), k = key(p);
+    const mem = p.mem_use != null ? (p.mem_limit ? meter("Memory used of limit", p.mem_use, p.mem_limit, mib, 85) : `<dl class="facts"><dt>Memory used</dt><dd>${mib(p.mem_use)} (no limit)</dd></dl>`) : "";
+    h = `<div class="insp-head"><span class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.07em">Pod · ${esc(p.ns)}</span><div class="insp-title mono" style="font-size:16px">${esc(p.name)}</div><div>${pill(p.status, health(p.status))}</div></div>
+      ${mem}
+      <dl class="facts"><dt>Workload</dt><dd>${esc(p.owner || "none")}</dd><dt>Node</dt><dd><button class="btn" style="padding:2px 8px;font-size:12px" data-node="${esc(p.node||"")}">${esc(p.node || "unscheduled")}</button></dd>
+      <dt>Image</dt><dd>${p.images.map(esc).join("<br>")}</dd><dt>Restarts</dt><dd>${p.restarts}</dd><dt>Age</dt><dd>${age(p.age_s)}</dd>
+      <dt>Memory request</dt><dd>${p.mem_req ? mib(p.mem_req) : "none"}</dd></dl>
+      <div class="actions"><button class="btn" data-act="logs">${logs.key === k && logs.text != null ? "Refresh logs" : "View logs"}</button>${logs.key === k && logs.text != null ? `<button class="btn" data-act="hidelogs">Hide logs</button>` : ""}</div>
+      ${logs.key === k ? `<pre class="logs" id="logbox"></pre>` : ""}`;
+  }
+  $("insp").innerHTML = h;
+  const lb = $("logbox"); if (lb) lb.textContent = logs.loading ? "Loading…" : (logs.text || "(no output)");
+}
+
+function renderKPIs(){
+  const live = S.pods.filter(p => p.status !== "Completed");
+  const running = live.filter(p => p.status === "Running").length;
+  const bad = live.filter(p => health(p.status) === "crit").length, warn = live.filter(p => health(p.status) === "warn").length;
+  const memA = S.nodes.reduce((a,n) => a + n.mem_alloc, 0), memR = S.nodes.reduce((a,n) => a + n.mem_req, 0);
+  const memU = S.nodes.every(n => n.mem_use != null) ? S.nodes.reduce((a,n) => a + n.mem_use, 0) : null;
+  const api = S.workloads.find(w => w.ns === "civicgrid" && w.kind === "Deployment" && /api/.test(w.name) && !/drain/.test(w.name));
+  const ready = S.nodes.filter(n => n.ready).length;
+  $("kpis").innerHTML =
+   `<div class="kpi"><span class="lab">Nodes ready</span><span class="val">${ready}<small>/${S.nodes.length}</small></span><span class="sub">${S.nodes.filter(n=>n.unschedulable).length} cordoned</span></div>
+    <div class="kpi"><span class="lab">Pods running</span><span class="val">${running}<small>/${live.length}</small></span><span class="sub" style="${bad?"color:var(--crit)":warn?"color:var(--warn)":""}">${bad ? bad+" failing" : warn ? warn+" not ready yet" : "all healthy"}</span></div>
+    <div class="kpi"><span class="lab">Memory reserved</span><span class="val">${pct(memR, memA)}<small>%</small></span><span class="sub">${memU != null ? pct(memU, memA)+"% actually in use" : "usage unavailable"}</span></div>
+    <div class="kpi"><span class="lab">API image</span><span class="val mono" style="font-size:20px;padding-block:4px">${esc(api ? tagOf(api.images[0]) : "?")}</span><span class="sub">${api ? esc(api.ready+"/"+api.desired+" ready") : "deployment not found"}</span></div>`;
+}
+
+function renderBottom(){
+  const ok = S.argo.filter(a => a.sync === "Synced" && a.health === "Healthy").length;
+  $("argoSum").textContent = S.argo.length ? `${ok} of ${S.argo.length} synced and healthy` : "no access or no apps";
+  $("apps").innerHTML = S.argo.map(a => `<div class="app"><span class="nm">${esc(a.name)}</span>${pill(a.sync, a.sync==="Synced"?"ok":"warn")}${pill(a.health, a.health==="Healthy"?"ok":a.health==="Progressing"?"info":"crit")}</div>`).join("");
+  $("deps").innerHTML = S.workloads.map(w => `<div class="dep"><span class="sw" style="background:var(${color(w.ns)})"></span><span class="nm" title="${esc(w.kind+" "+w.ns+"/"+w.name)}">${esc(w.name)}</span><span class="rep"><span class="mono">${w.ready}/${w.desired} ready</span><span class="bar"><b style="width:${w.desired?Math.min(100,w.ready/w.desired*100):100}%;${w.ready<w.desired?"background:var(--warn)":""}"></b></span></span></div>`).join("");
+  $("events").innerHTML = S.events.map(e => `<div class="ev"><span class="mono muted">${esc(ago(e.time))} ago</span><span class="ty">${pill(e.type||"Normal", e.type==="Warning"?"warn":"info")}</span><span class="msg"><span class="mono muted">${esc(e.object)}</span> ${esc(e.message)}${e.count>1?` <span class="muted">(×${esc(e.count)})</span>`:""}</span></div>`).join("") || `<span class="muted">No recent events.</span>`;
+  $("legend").innerHTML = LEGEND.map(([n,c]) => `<span><i style="background:var(${c})"></i>${esc(n)}</span>`).join("") + `<span><i style="border:1.5px dashed var(--muted)"></i>Completed</span><span><i style="background:var(--crit)"></i>Failing</span>`;
+}
+
+function render(){
+  $("clusterChip").innerHTML = `<b class="mono">${esc(S.cluster)}</b><span class="muted">${S.nodes.length} node${S.nodes.length===1?"":"s"}</span>`;
+  const t = new Date().toTimeString().slice(0,8);
+  $("liveChip").innerHTML = S.connected ? `<span class="dot"></span>Live <span class="mono">${t}</span>` : `<span class="dot off"></span>Offline`;
+  const b = $("banner"); b.hidden = S.connected; if (!S.connected) b.textContent = "Can't reach the cluster. Showing the last good snapshot. " + (S.error || "");
+  renderKPIs(); renderYard(); renderInsp(); renderBottom();
+}
+
+async function refresh(){
+  try { const r = await fetch("/api/state", {cache:"no-store"}); S = await r.json(); }
+  catch (e) { if (S) { S.connected = false; S.error = "PodYard server unreachable"; } else return; }
+  render();
+}
+
+async function loadLogs(){
+  const p = S.pods.find(x => key(x) === sel.id); if (!p) return;
+  logs = {key: key(p), text: null, loading: true}; renderInsp();
+  try {
+    const r = await fetch(`/api/logs?ns=${encodeURIComponent(p.ns)}&pod=${encodeURIComponent(p.name)}`, {cache:"no-store"});
+    logs.text = r.ok ? await r.text() : `Logs unavailable (${r.status})`;
+  } catch (e) { logs.text = "Logs unavailable"; }
+  logs.loading = false; renderInsp();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-act],[data-pod],[data-node]"); if (!t || !S) return;
+  if (t.dataset.pod) { sel = {type:"pod", id:t.dataset.pod}; if (logs.key !== t.dataset.pod) logs = {key:null,text:null,loading:false}; render(); return; }
+  if (t.dataset.node) { sel = {type:"node", id:t.dataset.node}; render(); return; }
+  if (t.dataset.act === "logs") loadLogs();
+  if (t.dataset.act === "hidelogs") { logs = {key:null,text:null,loading:false}; renderInsp(); }
+});
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("svg [tabindex]")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", {bubbles:true})); } });
+
+refresh(); setInterval(refresh, REFRESH_MS);
+})();
+</script>
+</body>
+</html>
