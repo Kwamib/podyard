@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from kubernetes import client, config
 from kubernetes.client.rest import ApiException
 
-CLUSTER_NAME = os.environ.get("PODYARD_CLUSTER", "civicgrid-prod")
+CLUSTER_NAME = os.environ.get("PODYARD_CLUSTER", "my-cluster")
 CACHE_SECONDS = float(os.environ.get("PODYARD_CACHE_SECONDS", "5"))
 LOG_LINES = int(os.environ.get("PODYARD_LOG_LINES", "60"))
 TIMEOUT = 10  # seconds per Kubernetes API call

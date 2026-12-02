@@ -41,6 +41,6 @@ it), run `make-kubeconfig.sh` again and restart the container.
 ## Settings (environment variables)
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `PODYARD_CLUSTER` | civicgrid-prod | Name shown in the header |
+| `PODYARD_CLUSTER` | my-cluster | Name shown in the header |
 | `PODYARD_CACHE_SECONDS` | 5 | Minimum time between cluster reads |
 | `PODYARD_LOG_LINES` | 60 | Lines shown per log request |
