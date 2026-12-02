@@ -4,8 +4,8 @@
 # Run on the laptop, where your normal admin kubectl works. Writes the file
 # with mode 600 and checks the permissions before you copy it anywhere.
 #
-#   ./make-kubeconfig.sh                 # writes ./podyard.kubeconfig
-#   scp podyard.kubeconfig anansi:~/podyard-config/
+#   mkdir -p ~/podyard-config && ./make-kubeconfig.sh
+#   (writes ~/podyard-config/podyard.kubeconfig unless you pass a path)
 set -eu
 OUT=${1:-$HOME/podyard-config/podyard.kubeconfig}
 SERVER=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
