@@ -105,3 +105,7 @@ page. No database and no build step.
   `kubectl apply`.
 - **A Helm chart** for running PodYard inside the cluster with its own
   read-only ServiceAccount.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
