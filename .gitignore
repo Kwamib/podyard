@@ -1,3 +1,21 @@
 # The kubeconfig holds a token. Never commit it.
 *.kubeconfig
 __pycache__/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+kubeconfig
+.kube/
+*.tfvars
+!*.tfvars.example
+*.tfstate
+*.tfstate.*
+.aws/
+credentials.json
+service-account*.json

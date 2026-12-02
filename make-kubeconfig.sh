@@ -7,7 +7,7 @@
 #   ./make-kubeconfig.sh                 # writes ./podyard.kubeconfig
 #   scp podyard.kubeconfig anansi:~/podyard-config/
 set -eu
-OUT=${1:-podyard.kubeconfig}
+OUT=${1:-$HOME/podyard-config/podyard.kubeconfig}
 SERVER=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
 CA=$(kubectl -n podyard get secret podyard-token -o jsonpath='{.data.ca\.crt}')
 TOKEN=$(kubectl -n podyard get secret podyard-token -o jsonpath='{.data.token}' | base64 -d)
